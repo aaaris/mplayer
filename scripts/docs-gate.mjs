@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * docs-gate.mjs — 文档与源码的三条机械门禁（#523 / #647）。① shim 指针：活文档出现 scripts/X.sh（有同名 .mjs）必须同句标 shim/兼容/等价写法；
- * ② 文件表漂移：配置目录的每个实现文件都要在 architecture.md 出现（规则 1/2 有意不扫 .github/workflows/**、历史存档、*.test.*）；
- * ③ 敏感内容扫描反过来**必须扫历史存档与源码**（.ts/.tsx/.kt…），命中一律打码输出，见 checkSensitiveContent。
+ * docs-gate.mjs — 文档与源码的两条机械门禁（#523 / #647）。① shim 指针：活文档出现 scripts/X.sh（有同名 .mjs）必须同句标 shim/兼容/等价写法；
+ * ② 敏感内容扫描反过来**必须扫历史存档与源码**（.ts/.tsx/.kt…），命中一律打码输出，见 checkSensitiveContent。
+ * 实现文件清单不再由本文档手写维护：见 scripts/module-map.mjs 与 docs/agents/module-map.md。
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -16,26 +16,6 @@ const toRel = (abs) => path.relative(ROOT, abs).split(path.sep).join('/');
 const LIVING_DOCS = ['AGENTS.md', 'README.md', 'GLOSSARY.md', 'CODING_STANDARDS.md', 'docs/agents', '.agents', '.github'];
 /** 同句出现这些词，才算「说明了它是 shim」，而不是把它当命令推荐。 */
 const SHIM_MARKER = /shim|兼容|等价写法/;
-
-/**
- * 文件表门禁的根。aliases 是文档惯用的短名（playerStore -> player）。
- * 只收文档确实逐一枚举的目录 —— 用「等」带过的（components/、utils/、cache/）不进。
- */
-const TABLE_ROOTS = [
-  { dir: 'src/main', ext: ['.ts'] },
-  { dir: 'src/renderer/services', ext: ['.ts'] },
-  { dir: 'src/renderer/store', ext: ['.ts'] },
-  { dir: 'packages/mobile/services', ext: ['.ts'] },
-  { dir: 'packages/mobile/stores', ext: ['.ts'], aliases: ['Store'] },
-  { dir: 'packages/mobile/hooks', ext: ['.ts'] },
-  { dir: 'packages/core/src/api', ext: ['.ts'] },
-  { dir: 'packages/core/src/shared', ext: ['.ts'] },
-  { dir: 'packages/core/src/tier3', ext: ['.ts'] },
-  { dir: 'packages/mobile/modules/native-player/android/src/main/java/expo/modules/mplayerplayer', ext: ['.kt'] },
-];
-const TABLE_DOC = 'docs/agents/architecture.md';
-/** 有意不记进文件表的实现文件（repo 相对路径）。留空是常态；进这里要写明为什么。 */
-const TABLE_ALLOW = new Set([]);
 
 /** .agents/worktrees 是会话工作区副本，不是仓库内容：CI 全新检出不存在，扫它只会把旧存档的 shim 写法误报成违规。 */
 const SKIP_DIRS = new Set(['node_modules', '__tests__', '__mocks__', 'dist', '.git', 'worktrees']);
@@ -100,33 +80,6 @@ function checkShimPointers(shimBases) {
     });
   }
   return { violations, compliant };
-}
-
-/** 规则 2：文件表的每个实现文件都要在架构文档里出现。 */
-function checkTableDrift() {
-  const doc = path.join(ROOT, TABLE_DOC);
-  if (!existsSync(doc)) return { violations: ['缺少 ' + TABLE_DOC], checked: 0 };
-  const text = readFileSync(doc, 'utf8');
-  const violations = [];
-  let checked = 0;
-  for (const { dir, ext, aliases = [] } of TABLE_ROOTS) {
-    const absDir = path.join(ROOT, dir);
-    if (!existsSync(absDir)) {
-      violations.push(dir + '  目录不存在（门禁配置过期）');
-      continue;
-    }
-    for (const file of walkFiles(absDir, ext)) {
-      const rel = toRel(file);
-      if (TABLE_ALLOW.has(rel)) continue;
-      checked++;
-      const stem = path.basename(file, path.extname(file));
-      const candidates = [stem, ...aliases.map((s) => (stem.endsWith(s) ? stem.slice(0, -s.length) : stem))];
-      if (!candidates.some((name) => text.includes(name))) {
-        violations.push(TABLE_DOC + '  未记录：' + rel);
-      }
-    }
-  }
-  return { violations, checked };
 }
 
 /**
@@ -222,9 +175,8 @@ const shimBases = readdirSync(scriptsDir)
   .map((n) => n.replace(/\.sh$/, ''));
 
 const shim = checkShimPointers(shimBases);
-const table = checkTableDrift();
 const sensitive = checkSensitiveContent();
-const violations = [...shim.violations, ...table.violations, ...sensitive.violations];
+const violations = [...shim.violations, ...sensitive.violations];
 
 if (violations.length > 0) {
   console.error('✗ 文档门禁未过（' + violations.length + ' 条）：\n');
@@ -233,9 +185,8 @@ if (violations.length > 0) {
     '',
     '  处置：',
     '    - 「把 shim 当命令推荐」→ 改成 npm run <script>；.sh 只作等价写法，同句带上 shim / 兼容 / 等价写法',
-    '    - 「未记录」→ 在 ' + TABLE_DOC + ' 补上该文件，或在 docs-gate.mjs 的 TABLE_ALLOW 写明为什么不必记',
     '    - 「[敏感内容]」→ 把真值换成占位符（如 <base64(手机号)>），或把该文件移出仓库（见 AGENTS.md「敏感信息不入库」）',
   ].join('\n'));
   process.exit(1);
 }
-console.log('✓ 文档门禁：shim 指针 ' + shim.compliant + ' 行合规（' + shimBases.length + ' 个 shim），文件表 ' + table.checked + ' 个文件已记录，敏感扫描 ' + sensitive.scanned + ' 个文件');
+console.log('✓ 文档门禁：shim 指针 ' + shim.compliant + ' 行合规（' + shimBases.length + ' 个 shim），敏感扫描 ' + sensitive.scanned + ' 个文件');

@@ -45,6 +45,25 @@ module.exports = tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error' },
   },
+  // 进程边界：渲染层没有 Node/Electron 直连能力。
+  // 这条从 AGENTS.md 的散文变成 lint，改错在 `npm run lint` 就红。
+  {
+    files: ['src/renderer/**/*.{ts,tsx}'],
+    // 测试会读源码做结构断言（node:fs/path 是测试夹具，不是渲染层运行时能力）。
+    ignores: ['src/renderer/**/__tests__/**', 'src/renderer/**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', {
+        paths: [
+          { name: 'electron', message: '渲染层只经 window.electronAPI；不要直接 import electron。', allowTypeImports: true },
+          { name: 'fs', message: '渲染层没有 Node 能力；文件操作走 IPC。' },
+          { name: 'node:fs', message: '渲染层没有 Node 能力；文件操作走 IPC。' },
+          { name: 'path', message: '渲染层没有 Node 能力；路径处理放主进程或 core。' },
+          { name: 'node:path', message: '渲染层没有 Node 能力；路径处理放主进程或 core。' },
+          { name: 'child_process', message: '渲染层没有 Node 能力；子进程操作走主进程。' },
+        ],
+      }],
+    },
+  },
   // ScalePress 绞杀防回潮（#261）：mobile UI 禁用 TouchableOpacity——
   // 按压反馈统一 ScalePress（弹簧缩放），遮罩/拦截器等无动画语义用 Pressable；
   // 选型依据见 packages/mobile/components/ScalePress.tsx 头注释。

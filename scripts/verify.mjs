@@ -78,7 +78,13 @@ function assertNodeModulesMatchPlatform() {
  *  Metro 与测试吃 dist 产物，不重建等于白改。 */
 const SHARDS = {
   static: [
+    // #523 的接替者：文件清单由源码生成，不再手写在 architecture.md。
+    ['模块地图', 'npm run docs:map:check'],
     ['docs 门禁', 'node scripts/docs-gate.mjs'],
+    // agent 面向文档的预算/白名单/命名/frontmatter/指针——可确定的结构规则。
+    ['agent 文档门禁', 'node scripts/agent-doc-gate.mjs'],
+    // Electron 安全基线（contextIsolation 等）从散文变静态检查。
+    ['Electron 安全基线', 'node scripts/electron-security-gate.mjs'],
     // #654：comment-gate 随 #653 合入却从未接进这里 —— 脚本在仓库里、CI 与 verify 都不跑它（假门禁）。
     ['注释门禁', 'node scripts/comment-gate.mjs'],
     // #676：zod 越界 override（#673）的漂移守卫——CODING_STANDARDS.md:11 范式，复验义务句在 ADR，机械子集在这。

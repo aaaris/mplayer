@@ -1,7 +1,7 @@
 # 模块地图（生成物）
 
 > 由 node scripts/module-map.mjs 从实现文件生成；不要手改。
-> 增删文件或改名后跑 npm run docs:map；CI 的 docs:map:check 会拦漂移。
+> 增删文件或改名后跑 node scripts/module-map.mjs；static 分片的 --check 会拦漂移。
 > 角色列取文件首段 JSDoc 的首行，仅作导航提示；行为契约以代码、测试与 ADR 为准。
 
 | 文件 | 导出 | 角色 |

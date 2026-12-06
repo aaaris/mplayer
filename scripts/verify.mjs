@@ -79,7 +79,7 @@ function assertNodeModulesMatchPlatform() {
 const SHARDS = {
   static: [
     // #523 的接替者：文件清单由源码生成，不再手写在 architecture.md。
-    ['模块地图', 'npm run docs:map:check'],
+    ['模块地图', 'node scripts/module-map.mjs --check'],
     ['docs 门禁', 'node scripts/docs-gate.mjs'],
     // agent 面向文档的预算/白名单/命名/frontmatter/指针——可确定的结构规则。
     ['agent 文档门禁', 'node scripts/agent-doc-gate.mjs'],
@@ -99,7 +99,7 @@ const SHARDS = {
     ['design-lint', 'node scripts/design-lint.mjs --desktop-strict'],
     ['claim-lint', 'node scripts/claim-lint.mjs'],
     // node:test 套件（scripts/ 与各 skill 自带的纯判据）：此前谁都不跑，skill 里的判据会静默腐烂。
-    ['node:test 套件', 'npm run test:node'],
+    ['node:test 套件', 'node scripts/node-test.mjs'],
     // #717：门禁登记——门禁脚本 / npm 门禁命令必须被某个入口调用，防「脚本在仓库里但没人跑」的假门禁（#654）
     ['门禁登记', 'node scripts/gate-registry.mjs'],
     ['版本一致性', 'npm run version:check'],

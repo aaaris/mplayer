@@ -4,7 +4,7 @@
 
 逐类对照代码核对：
 
-1. **目录地图**：`docs/agents/module-map.md` 由 `npm run docs:map` 生成（`docs:map:check` 已拦漂移，只需重跑）；`AGENTS.md` 与 `README.md` 的架构/目录描述仍需人工对 `ls`、`package.json`、`git grep`。
+1. **目录地图**：`docs/agents/module-map.md` 由 `node scripts/module-map.mjs` 生成（`static` 分片的 `--check` 已拦漂移，只需重跑）；`AGENTS.md` 与 `README.md` 的架构/目录描述仍需人工对 `ls`、`package.json`、`git grep`。
 2. **能力/数量**：README 的「N 种模式」、Tab/详情页清单、技术栈版本——对实现/依赖/目录。
 3. **测试与验证**：`docs/agents/testing.md` 的 mock 清单与四套件矩阵、`AGENTS.md` 的验证入口——对 `vite.config.ts` / `vitest.main.config.ts` / `packages/*/vitest.config.ts` / `scripts/verify.mjs`（根目录没有 `vitest.config.ts`）。
 4. **截图与资产**：验收图传 PR、不入库；`docs/**/assets` 只留正文引用的图，孤儿图 `git rm`。README 产品图必须与当前 UI 一致，UI 改了重拍（`e2e/shots-*.mjs`，真 Electron 1440×902，画面无本机路径）。

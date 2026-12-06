@@ -15,7 +15,7 @@
 
 - **`static` 分片的门禁顺序**：模块地图漂移 → `docs-gate` → `agent-doc-gate` → `electron-security-gate` → 注释门禁 → zod 漂移 → core 构建/类型检查 → lint → design-lint → claim-lint → node:test 套件 → 门禁登记 → 版本一致性 → 页面覆盖。哪条红就改那条规则，别绕过。
 - **Android 原生 JUnit 只在本地跑**：`cd packages/mobile/android && ./gradlew :mplayer-native-player:test`，需 JDK 17 + Android SDK。原生构建被 CI 边界挡在 PR 之外（ADR `2026-09-29-ci-verification-boundary.md`），改 Kotlin 必须本地跑。
-- **node:test 套件（`scripts/__tests__/` 与各 skill 自带的判据）在 `static` 里**：入口 `npm run test:node`（`scripts/node-test.mjs` 自己发现文件，新增套件不用改配置）。
+- **node:test 套件（`scripts/__tests__/` 与各 skill 自带的判据）在 `static` 里**：入口 `node scripts/node-test.mjs`（自己发现 `scripts/__tests__/` 与各 skill 下的 `*.test.js`，新增套件不用改配置）。
 - **`e2e/` 与 `mobile:e2e` 都不在 CI**：桌面 Playwright 是本地手工回归；移动端一条龙见 `e2e/README.md`。
 - **`expo` 是唯一会被上游弄红的检查**：Expo 发新期望补丁时会与仓库改动无关地变红，处置 `npx expo install --fix`。改动没碰依赖文件时判为上游漂移、只 warning（#717）。
 

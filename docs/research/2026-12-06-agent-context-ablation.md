@@ -3,7 +3,7 @@
 > 日期：2026-12-06 · 分支 `dsh-5b2d0419-8694` · 预注册与全部原始记录在仓库外的 `D:\mplayer-ablation\`（PREREGISTRATION.md + 附录 1–6、`logs/*.ndjson`、`candidates/`、`judge/`）。
 > 结论已落地：`AGENTS.md` 5 351 → 2 291 B（−57%），`docs/agents/` 手维护活文档 90 802 → 33 761 B（−63%），新增 6 个门禁/测试入口 + 3 条回归测试。
 > **修订（同日）**：初版删掉了 `domain.md` / `triage-labels.md` 与 `issue-tracker.md` 的 4 节，那是 `/setup-matt-pocock-skills` 按固定路径读取的契约——已全部恢复，并把「契约文件不得删」做进门禁。见文末「被回滚的一步」。
-> 注：`docs/agents/module-map.md`（45 451 B）是新增的**生成物**，它替代了原先手写在 `architecture.md` 里的文件表。把它算进 `docs/agents/`，总量 90 802 → 79 212 B（−13%）；但它不会腐烂——`docs:map:check` 在 CI 里拦漂移，而手写的表只能靠人记得改。
+> 注：`docs/agents/module-map.md`（45 451 B）是新增的**生成物**，它替代了原先手写在 `architecture.md` 里的文件表。把它算进 `docs/agents/`，总量 90 802 → 79 212 B（−13%）；但它不会腐烂——`--check` 在 `static` 分片里拦漂移，而手写的表只能靠人记得改。
 
 ## 为什么要测
 
@@ -93,7 +93,7 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 
 ### 1. 删（内容已被代码/类型/门禁表达）
 
-- `architecture.md` 的实现文件表（逐文件一行，约 3.5 KB）：`docs/agents/module-map.md` 由 `scripts/module-map.mjs` 从源码生成，`docs:map:check` 拦漂移。手写的表是它的**过期缓存**。
+- `architecture.md` 的实现文件表（逐文件一行，约 3.5 KB）：`docs/agents/module-map.md` 由 `scripts/module-map.mjs` 从源码生成，`--check` 拦漂移。手写的表是它的**过期缓存**。
 - 各文件里与门禁重复的条目（见上表）——只删重复，不删被外部读取的接口。
 
 ### 2. 变成门禁（散文 → 可执行）
@@ -106,7 +106,7 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 | 「只有文档能直推 master」 | `.githooks/pre-push` + `scripts/push-policy.mjs` |
 | 「文档里的命令与路径要真实」 | `agent-doc-gate.mjs` 第 5b 条（点名 `npm run X` 与 `文件路径` 必须存在） |
 | 「别删 skill 按固定路径读的契约文件」 | `agent-doc-gate.mjs` 第 2b 条（三份契约文件必须存在 + `issue-tracker.md` 必须保住 4 处被读字面） |
-| 「skill 里的判据要能跑」 | `scripts/node-test.mjs` + `npm run test:node` 接进 `static` 分片（67 个用例，此前无人跑） |
+| 「skill 里的判据要能跑」 | `scripts/node-test.mjs` 接进 `static` 分片（67 个用例，此前无人跑） |
 | 「逐字标签的 a/b 可以是负数」 | `lyricsParser.test.ts` 3 条回归（见下） |
 
 ### 3. 缩（保留判断，砍掉复述）

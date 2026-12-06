@@ -1,6 +1,6 @@
 # MPlayer 架构细节
 
-低频参考：跨模块契约与单点。**文件清单不写在这里**——`docs/agents/module-map.md` 由 `node scripts/module-map.mjs` 从源码生成（导出 + 首段 JSDoc），`docs:map:check` 拦漂移。
+低频参考：跨模块契约与单点。**文件清单不写在这里**——`docs/agents/module-map.md` 由 `node scripts/module-map.mjs` 从源码生成（导出 + 首段 JSDoc），`--check` 在 `static` 分片里拦漂移。
 
 Electron 安全基线（`contextIsolation` / `nodeIntegration` / `sandbox` / `webSecurity` / preload 桥形状）由 `scripts/electron-security-gate.mjs` 断言，改这些值先改门禁。
 

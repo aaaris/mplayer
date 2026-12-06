@@ -71,6 +71,9 @@ function extractExports(text, ext) {
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
+/** markdown 表格单元转义：先反斜杠再竖线，否则 `\|` 会被后续替换再吃掉一层。 */
+const cell = (text) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+
 /** 文件首段 JSDoc 的首行，作为人工可读的角色提示；没有就留空。 */
 function extractRole(text) {
   const m = /^\s*\/\*\*([\s\S]*?)\*\//m.exec(text);
@@ -79,7 +82,7 @@ function extractRole(text) {
     .split(/\r?\n/)
     .map((s) => s.replace(/^\s*\*?\s?/, '').trim())
     .find(Boolean);
-  return (line ?? '').replace(/\|/g, '\\|').slice(0, 120);
+  return cell((line ?? '').slice(0, 120));
 }
 
 const rows = [];
@@ -105,23 +108,26 @@ const lines = [
   '# 模块地图（生成物）',
   '',
   '> 由 node scripts/module-map.mjs 从实现文件生成；不要手改。',
-  '> 增删文件或改名后跑 npm run docs:map；CI 的 docs:map:check 会拦漂移。',
+  '> 增删文件或改名后跑 node scripts/module-map.mjs；static 分片的 --check 会拦漂移。',
   '> 角色列取文件首段 JSDoc 的首行，仅作导航提示；行为契约以代码、测试与 ADR 为准。',
   '',
   '| 文件 | 导出 | 角色 |',
   '| --- | --- | --- |',
-  ...rows.map((r) => '| ' + r.file + ' | ' + r.exports.replace(/\|/g, '\\|') + ' | ' + r.role + ' |'),
+  ...rows.map((r) => '| ' + r.file + ' | ' + cell(r.exports) + ' | ' + r.role + ' |'),
   '',
   '共 ' + rows.length + ' 个实现文件。',
   '',
 ];
 const expected = lines.join('\n');
 
+/** 检出侧换行不可控（Windows autocrlf=true 会把生成物转成 CRLF），比对前统一成 LF。 */
+const normalize = (text) => text.replace(/\r\n/g, '\n');
+
 if (CHECK) {
   const actual = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
-  if (actual !== expected) {
+  if (normalize(actual) !== normalize(expected)) {
     console.error('✗ 模块地图已过期：docs/agents/module-map.md 与源码不一致。');
-    console.error('  处置：npm run docs:map，然后把生成物一起提交。');
+    console.error('  处置：node scripts/module-map.mjs，然后把生成物一起提交。');
     process.exit(1);
   }
   console.log('✓ 模块地图：' + rows.length + ' 个实现文件与源码一致');

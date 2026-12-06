@@ -144,10 +144,15 @@ C1 的失败模式值得单独留一条测试：它的正则写成 `<\d+,\d+>`�
 ```bash
 # 全部原始记录（预注册、日志、候选、判分）
 ls D:/mplayer-ablation/
-# 重跑一次某条件
-node D:/mplayer-ablation/run-eval.mjs --condition C --run 5
-# 重新打分
-node D:/mplayer-ablation/score.mjs
+
+# 复现一次运行：先按 conditions/ 建隔离 worktree 并 checkout 对应基座，再跑
+#   runs/<名>/  = 该次运行的干净检出（A 用 5ef5ebc，B 用 af4db98，C 用 c4db1b7）
+node D:/mplayer-ablation/run-eval.mjs C5 --concurrency=1
+
+# 重算分数（探针 + 盲评）
+node D:/mplayer-ablation/probe.mjs; node D:/mplayer-ablation/judge.mjs; node D:/mplayer-ablation/score.mjs
+# 重算「谁被真的读了」
+node D:/mplayer-ablation/doc-opens.mjs A1 A2 A3 B1 B2 B3 C1 C2 C4
 ```
 
 ## 遗留

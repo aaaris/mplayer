@@ -1,7 +1,7 @@
 # agent 文本的消融实测：哪些散文真的挣到了上下文窗口
 
 > 日期：2026-12-06 · 分支 `dsh-5b2d0419-8694` · 预注册与全部原始记录在仓库外的 `D:\mplayer-ablation\`（PREREGISTRATION.md + 附录 1–6、`logs/*.ndjson`、`candidates/`、`judge/`）。
-> 结论已落地：`AGENTS.md` 5 351 → 2 291 B（−57%），`docs/agents/` 手维护活文档 90 802 → 26 111 B（−71%），删 2 份活文档，新增 4 道门禁 + 3 条回归测试。
+> 结论已落地：`AGENTS.md` 5 351 → 2 291 B（−57%），`docs/agents/` 手维护活文档 90 802 → 26 111 B（−71%），删 2 份活文档，新增 5 个门禁/测试入口 + 3 条回归测试。
 > 注：`docs/agents/module-map.md`（45 451 B）是新增的**生成物**，它替代了原先手写在 `architecture.md` 里的文件表。把它算进 `docs/agents/`，总量 90 802 → 71 562 B（−21%）；但它不会腐烂——`docs:map:check` 在 CI 里拦漂移，而手写的表只能靠人记得改。
 
 ## 为什么要测
@@ -105,7 +105,7 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 | 「渲染层不许 import electron/fs/path」 | `eslint.config.js` 的 `no-restricted-imports` |
 | 「只有文档能直推 master」 | `.githooks/pre-push` + `scripts/push-policy.mjs` |
 | 「文档里的命令与路径要真实」 | `agent-doc-gate.mjs` 新增第 5b 条（点名 `npm run X` 与 `文件路径` 必须存在） |
-| 「skill 里的判据要能跑」 | `scripts/node-test.mjs` + `npm run test:node` 接进 `static` 分片 |
+| 「skill 里的判据要能跑」 | `scripts/node-test.mjs` + `npm run test:node` 接进 `static` 分片（67 个用例，此前无人跑） |
 | 「逐字标签的 a/b 可以是负数」 | `lyricsParser.test.ts` 3 条回归（见下） |
 
 ### 3. 缩（保留判断，砍掉复述）

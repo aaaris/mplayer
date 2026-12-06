@@ -1,8 +1,9 @@
 # agent 文本的消融实测：哪些散文真的挣到了上下文窗口
 
 > 日期：2026-12-06 · 分支 `dsh-5b2d0419-8694` · 预注册与全部原始记录在仓库外的 `D:\mplayer-ablation\`（PREREGISTRATION.md + 附录 1–6、`logs/*.ndjson`、`candidates/`、`judge/`）。
-> 结论已落地：`AGENTS.md` 5 351 → 2 291 B（−57%），`docs/agents/` 手维护活文档 90 802 → 26 111 B（−71%），删 2 份活文档，新增 5 个门禁/测试入口 + 3 条回归测试。
-> 注：`docs/agents/module-map.md`（45 451 B）是新增的**生成物**，它替代了原先手写在 `architecture.md` 里的文件表。把它算进 `docs/agents/`，总量 90 802 → 71 562 B（−21%）；但它不会腐烂——`docs:map:check` 在 CI 里拦漂移，而手写的表只能靠人记得改。
+> 结论已落地：`AGENTS.md` 5 351 → 2 291 B（−57%），`docs/agents/` 手维护活文档 90 802 → 33 761 B（−63%），新增 6 个门禁/测试入口 + 3 条回归测试。
+> **修订（同日）**：初版删掉了 `domain.md` / `triage-labels.md` 与 `issue-tracker.md` 的 4 节，那是 `/setup-matt-pocock-skills` 按固定路径读取的契约——已全部恢复，并把「契约文件不得删」做进门禁。见文末「被回滚的一步」。
+> 注：`docs/agents/module-map.md`（45 451 B）是新增的**生成物**，它替代了原先手写在 `architecture.md` 里的文件表。把它算进 `docs/agents/`，总量 90 802 → 79 212 B（−13%）；但它不会腐烂——`docs:map:check` 在 CI 里拦漂移，而手写的表只能靠人记得改。
 
 ## 为什么要测
 
@@ -64,8 +65,8 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 | `docs/agents/git-workflow.md` | 0/3 | 0/3 | 0/3 | 保留但**砍到 2/5**（任务触发型） |
 | `docs/agents/issue-tracker.md` | 0/3 | 0/3 | 0/3 | 保留但**砍到 2/5** |
 | `docs/agents/tier3-manifest.md` | 0/3 | 0/3 | 0/3 | 保留但**砍到 2/5** |
-| `docs/agents/domain.md` | 0/3 | 0/3 | 0/3 | **删除** |
-| `docs/agents/triage-labels.md` | 0/3 | 0/3 | 0/3 | **删除** |
+| `docs/agents/domain.md` | 0/3 | 0/3 | 0/3 | **保留**——原判「删除」是错的（见文末） |
+| `docs/agents/triage-labels.md` | 0/3 | 0/3 | 0/3 | **保留**——同上 |
 | `docs/adr/**`（48 份） | 0 | 0 | 0 | 保留（决策存档，按需检索） |
 | `.agents/skills/**`（5 份） | 0 | 0 | 0 | 保留（任务触发型） |
 | `SECURITY.md` / `README*` / `CLAUDE.md` / PR 模板 | 0 | 0 | 0 | 保留（人读，非 agent 上下文） |
@@ -92,9 +93,8 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 
 ### 1. 删（内容已被代码/类型/门禁表达）
 
-- `docs/agents/domain.md`：命名约定与目录分工已由 `scripts/agent-doc-gate.mjs` 执行；活文档份数表是手工缓存。
-- `docs/agents/triage-labels.md`：5 行标签表，与 `issue-tracker.md` 的 agent brief 重复。
 - `architecture.md` 的实现文件表（逐文件一行，约 3.5 KB）：`docs/agents/module-map.md` 由 `scripts/module-map.mjs` 从源码生成，`docs:map:check` 拦漂移。手写的表是它的**过期缓存**。
+- 各文件里与门禁重复的条目（见上表）——只删重复，不删被外部读取的接口。
 
 ### 2. 变成门禁（散文 → 可执行）
 
@@ -104,7 +104,8 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 | 「Electron 安全基线别改坏」 | `scripts/electron-security-gate.mjs` 断言 5 项 |
 | 「渲染层不许 import electron/fs/path」 | `eslint.config.js` 的 `no-restricted-imports` |
 | 「只有文档能直推 master」 | `.githooks/pre-push` + `scripts/push-policy.mjs` |
-| 「文档里的命令与路径要真实」 | `agent-doc-gate.mjs` 新增第 5b 条（点名 `npm run X` 与 `文件路径` 必须存在） |
+| 「文档里的命令与路径要真实」 | `agent-doc-gate.mjs` 第 5b 条（点名 `npm run X` 与 `文件路径` 必须存在） |
+| 「别删 skill 按固定路径读的契约文件」 | `agent-doc-gate.mjs` 第 2b 条（三份契约文件必须存在 + `issue-tracker.md` 必须保住 4 处被读字面） |
 | 「skill 里的判据要能跑」 | `scripts/node-test.mjs` + `npm run test:node` 接进 `static` 分片（67 个用例，此前无人跑） |
 | 「逐字标签的 a/b 可以是负数」 | `lyricsParser.test.ts` 3 条回归（见下） |
 
@@ -114,12 +115,11 @@ A 与 C 相差 **7 464 倍**的可用文本，分数只差 1 分（在噪声内�
 |---|---|---|---|
 | `AGENTS.md` | 5 351 | **2 291** | 与门禁重复的条目、过时的相对路径断言（「主进程 import 共享件用相对路径」实测为假，代码用 `@/shared/...`） |
 | `docs/agents/architecture.md` | 33 077 | **6 165** | 实现文件表、逐方法 IPC 清单、移动端逐组件说明 |
-| `docs/agents/testing.md` | 17 308 | **5 620** | 逐条命令复述（`package.json` 是单一来源）、逐配置项说明 |
+| `docs/agents/testing.md` | 17 308 | **5 719** | 逐条命令复述（`package.json` 是单一来源）、逐配置项说明 |
 | `docs/agents/git-workflow.md` | 14 774 | **5 698** | 流程叙事，只留踩过的坑（分支名改不了、worktree 不继承依赖、rebase 后必须 core:build） |
-| `docs/agents/issue-tracker.md` | 7 286 | **3 061** | `gh` 命令手册（`gh --help` 是单一来源）、wayfinder 段落 |
+| `docs/agents/issue-tracker.md` | 7 286 | **6 122** | `gh` 命令手册里能从 `gh --help` 查到的部分；**契约 4 节原样保留** |
 | `docs/agents/tier3-manifest.md` | 14 175 | **5 489** | 字段表（`Tier3Source` 是单一来源）、别名清单（`SOURCE_ALIASES` + 测试是单一来源） |
-| **手维护合计**（7 份活文档） | **90 802** | **26 111** | **−71%** |
-| `AGENTS.md` | **5 351** | **2 291** | **−57%** |
+| **手维护合计**（7 份活文档，不含生成物 `module-map.md`） | **90 802** | **33 761** | **−63%** |
 
 ### 4. 新增的回归测试（把这次的失败模式钉住）
 
@@ -154,6 +154,32 @@ node D:/mplayer-ablation/probe.mjs; node D:/mplayer-ablation/judge.mjs; node D:/
 # 重算「谁被真的读了」
 node D:/mplayer-ablation/doc-opens.mjs A1 A2 A3 B1 B2 B3 C1 C2 C4
 ```
+
+## 被回滚的一步（如实记录）
+
+初版按「A 组三次都没打开」删掉了 `docs/agents/domain.md`、`docs/agents/triage-labels.md`，并砍掉 `issue-tracker.md` 的 4 节。**这是错的**，原因不在数据，而在判据：
+
+这三条路径被 `/setup-matt-pocock-skills` **硬编码**（见 `docs/agents/domain.md` 的 Doc naming 一节），外部 skill 按固定路径读取：
+
+| 被删的东西 | 谁在读 | 删掉的后果 |
+|---|---|---|
+| `triage-labels.md` | `/triage`、任何「打 AFK-ready 标签」的 skill | 五个 triage 角色到标签字符串的映射没了，skill 只能猜 |
+| `domain.md` | `/domain-modeling`、`/diagnosing-bugs`、`/tdd` | 「探索前读 GLOSSARY / ADR」这条指路没了 |
+| `issue-tracker.md` 的 `PRs as a request surface:` 行 | `/triage` | flag 没了，skill 读不到「外部 PR 当不当 feature request」 |
+| `issue-tracker.md` 的 publish / fetch 两节 | 任何说「发布到 issue tracker」「取相关票」的 skill | 路由断了 |
+| `issue-tracker.md` 的 Wayfinding operations | `/wayfinder` | map / child / blocking / frontier / claim / resolve 协议全没了 |
+
+**教训是判据错了，不是分数错了。** 「A 组没打开」只能证明「这个任务不需要它」，不能证明「它不是接口」。散文和契约看起来都是 markdown，区别在于**有没有外部读者按固定名字读它**——后者删掉是静默失败，不会有任何测试变红。
+
+### 已做的补救
+
+1. 两份文件按原样恢复；`issue-tracker.md` 恢复 4 节（`gh` 命令手册仍保留精简版）。
+2. `agent-doc-gate.mjs` 新增第 2b 条：**这三份文件必须存在**，且 `issue-tracker.md` 必须保住那 4 处被读取的字面。已验证有牙——删 `triage-labels.md` 或把 `## Wayfinding operations` 改名，门禁立刻红。
+3. `domain.md` 的 Doc naming 一节补了「这三条路径被硬编码，删它们 = 让已安装的 skill 静默失效」。
+
+### 这条规则没能覆盖的部分
+
+门禁只能钉住**已知**的契约文件。当前会话装着的 matt skill 我逐个 grep 过，没有一个引用 `docs/agents/` 下的文件（`domain-modeling` 只读 `GLOSSARY.md` 与 `docs/adr/`，`code-review` 读 `CODING_STANDARDS.md`）——也就是说**这次破坏在当前会话里是完全静默的**，靠分数和测试都发现不了。以后要发现新的契约文件，只能靠读 skill 源码，没有机械办法。
 
 ## 遗留
 

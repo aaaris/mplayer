@@ -28,3 +28,41 @@ issue 移到 `ready-for-agent` 时补一条评论，作为 AFK agent 的唯一�
 - **完成标准可验收**：每条能判「做了 / 没做」，不接受「理解到位」这类措辞；
 - **范围边界明确**：哪些明确不做、去哪张票；
 - **写行为，不写实现步骤**。
+
+## 契约小节（被 skill 读取，勿删）
+
+> 以下四节不是给本仓人看的说明，是**外部 skill 的读取接口**：`/triage` 读第一行标志，wayfinder 系列按最后一节操作。改它们等于改契约。
+
+## Pull requests as a triage surface
+
+**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
+
+设为 `yes` 时，PR 走与 issue 相同的标签与状态，用 `gh pr` 等价命令。外部 PR 的筛选要用 REST 取 `author_association`（`gh pr list` 不暴露该字段）：
+
+```bash
+gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100" \
+  --jq '.[] | {number, title, body, labels: [.labels[].name], author: .user.login, authorAssociation: .author_association}'
+```
+
+只保留 `CONTRIBUTOR` / `FIRST_TIME_CONTRIBUTOR` / `NONE`（丢掉 `OWNER` / `MEMBER` / `COLLABORATOR`）。评论 / 标签 / 关闭用 `gh pr comment` / `gh pr edit --add-label|--remove-label` / `gh pr close`。
+
+GitHub 的 issue 与 PR 共用一个编号空间，裸 `#42` 可能是任一种——先 `gh pr view 42`，失败再 `gh issue view 42`。
+
+## When a skill says "publish to the issue tracker"
+
+建一个 GitHub issue。
+
+## When a skill says "fetch the relevant ticket"
+
+跑 `gh issue view <number> --comments`。
+
+## Wayfinding operations
+
+`/wayfinder` 用这一节。**map** 是一个 issue，**child** issue 是它的票。
+
+- **Map**：单个带 `wayfinder:map` 标签的 issue，正文装 Notes / Decisions-so-far / Fog。`gh issue create --label wayfinder:map`。
+- **Child ticket**：作为 map 的 GitHub sub-issue 关联（走 sub-issues 端点的 `gh api`）。未启用 sub-issues 时，把 child 加进 map 正文的任务列表，并在 child 正文顶部写 `Part of #<map>`。标签 `wayfinder:<type>`（`research` / `prototype` / `grilling` / `task`）。被认领后 assign 给驱动的 dev。
+- **Blocking**：用 GitHub **原生 issue 依赖**（唯一 UI 可见的表示）。加边：`gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`，其中 `<blocker-db-id>` 是阻塞者的**数据库 id**（`gh api repos/<owner>/<repo>/issues/<n> --jq .id`，**不是** `#number`，也不是 `node_id`）。GitHub 用 `issue_dependencies_summary.blocked_by` 报开放阻塞数（活的闸门）。依赖不可用时，退回在 child 正文顶部写 `Blocked by: #<n>, #<n>`。全部阻塞者关闭才算解阻。
+- **Frontier query**：列出 map 的开放 child（`gh issue list --state open`，范围限于该 map 的 sub-issues / 任务列表），丢掉有开放阻塞（`issue_dependencies_summary.blocked_by > 0`，或 `Blocked by` 行里还有开放 issue）或有 assignee 的；按 map 顺序取第一个。
+- **Claim**：`gh issue edit <n> --add-assignee @me`——这是本次会话的第一次写操作。
+- **Resolve**：`gh issue comment <n> --body "<answer>"`，再 `gh issue close <n>`，然后把上下文指针（gist + 链接）追加到 map 的 Decisions-so-far。

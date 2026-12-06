@@ -40,18 +40,43 @@ if (!read('CLAUDE.md').includes('@AGENTS.md')) violations.push('CLAUDE.md 缺少
 notes.push('AGENTS.md ' + agentsBytes + ' B / CLAUDE.md ' + claudeBytes + ' B');
 
 // 2. 活文档白名单
+/**
+ * 活文档白名单。`domain.md` / `triage-labels.md` / `issue-tracker.md` 的契约小节被外部 skill 读取
+ * （`/setup-matt-pocock-skills` 硬编码了这三条路径），不是本仓自选的散文——别按「没人读」删。
+ */
 const LIVE_WHITELIST = new Set([
   'architecture.md',
+  'domain.md',
   'git-workflow.md',
   'issue-tracker.md',
   'testing.md',
   'tier3-manifest.md',
+  'triage-labels.md',
   'module-map.md',
 ]);
 for (const name of readdirSync(path.join(ROOT, 'docs/agents')).filter((n) => n.endsWith('.md'))) {
   if (!LIVE_WHITELIST.has(name)) violations.push('docs/agents/' + name + ' 未登记为活文档；要么加白名单并长期维护，要么移入带日期的存档目录');
 }
 
+// 2b. skill 契约文件必须存在且保住被读取的那几节（外部 skill 按固定路径/固定字面读，删了就静默失效）
+/** `/setup-matt-pocock-skills` 硬编码这三条路径；缺失 = 已安装的 skill 读不到，且不会报错。 */
+const SKILL_CONTRACT_FILES = ['docs/agents/domain.md', 'docs/agents/triage-labels.md', 'docs/agents/issue-tracker.md'];
+/** issue-tracker.md 里被 skill 当接口读的字面：`/triage` 读 flag，wayfinder 系列读小节标题。 */
+const ISSUE_TRACKER_CONTRACT = [
+  ['PRs as a request surface:', '/triage 读这行标志'],
+  ['When a skill says "publish to the issue tracker"', 'skill 的「发布到 issue tracker」路由'],
+  ['When a skill says "fetch the relevant ticket"', 'skill 的「取相关票」路由'],
+  ['## Wayfinding operations', '/wayfinder 的操作协议'],
+];
+for (const rel of SKILL_CONTRACT_FILES) {
+  if (!existsSync(path.join(ROOT, rel))) violations.push(rel + ' 被外部 skill 按固定路径读取，不能删');
+}
+if (existsSync(path.join(ROOT, 'docs/agents/issue-tracker.md'))) {
+  const text = read('docs/agents/issue-tracker.md');
+  for (const [needle, why] of ISSUE_TRACKER_CONTRACT) {
+    if (!text.includes(needle)) violations.push('docs/agents/issue-tracker.md 缺「' + needle + '」——' + why + '；删这节等于让 skill 静默失效');
+  }
+}
 // 3. 存档命名（两个历史遗留先登记，避免改旧文件里的引用）
 const ARCHIVE_ALLOW = new Set([
   'docs/specs/discovery-page-v2.md', // 2026-08-01 创建，早于命名约定；历史链接仍引用旧名

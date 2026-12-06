@@ -185,3 +185,25 @@ describe('parseLRC 逐字时间轴（酷我 lrcx，#722）', () => {
     expect('words' in result.lines[0]).toBe(false);
   });
 });
+describe('parseLRC 逐字标签的符号与缺省形态（回归）', () => {
+  // 真样本里第一个词的 a 恒为负（<-901,901>），只写 /<(\d+),(\d+)>/ 的解析器会把它当普通文本，
+  // 逐字轨道整行丢失。这条钉住「a/b 可以是负数」，别让正则再退回无符号版本。
+  it('a 为负数时照常成词：<-901,901> 起点 0、时长 0.901', () => {
+    const [line] = parseLRC('[kuwo:075]\n[00:00.000]<-901,901>起<5726,5086>风').lines;
+    expect(line.text).toBe('起风');
+    expect(line.words?.[0]).toMatchObject({ time: 0, duration: 0.901, text: '起' });
+    expect(line.words?.[1].time).toBeCloseTo(0.901, 6);
+  });
+
+  it('起点取 |a+b|：a+b 为负时不会算出负时间', () => {
+    // k1=6、k2=1：起点 = |−1200+0| / (2·6) = 100ms，时长 = |−1200−0| / (2·1) = 600ms
+    const [line] = parseLRC('[kuwo:075]\n[00:00.000]<-1200,0>甲').lines;
+    expect(line.words?.[0]).toMatchObject({ time: 0.1, duration: 0.6, text: '甲' });
+  });
+
+  it('标签带第三个数（可选字段）时仍按前两个换算', () => {
+    const [line] = parseLRC('[kuwo:075]\n[00:00.000]<5726,5086,42>风').lines;
+    expect(line.text).toBe('风');
+    expect(line.words?.[0].time).toBeCloseTo(0.901, 6);
+  });
+});

@@ -86,4 +86,4 @@
 3. 同一 PR 里在上表加一行（**只加索引行，不取编号**），并在根 `AGENTS.md` 指出的路径处补指针。
 4. 反转既有决策时写新 ADR、把旧的 `状态` 改为 `已被 <稳定引用> 取代` 并互相链接，不重写已接受的 ADR。
 
-文档命名的通用规则（存档类 `YYYY-MM-DD-<slug>.md` vs 活文档裸 `kebab-case.md`、目录分工）见 `docs/agents/domain.md` 的「Doc naming convention」小节；本文件只承载 ADR 自身的身份与索引规则。
+文档命名与目录分工由 `scripts/agent-doc-gate.mjs` 机械执行（`docs/{adr,specs,research,wayfinder}` 必须 `YYYY-MM-DD-<slug>.md`，`docs/agents/` 只能放白名单里的活文档）；本文件只承载 ADR 自身的身份与索引规则。

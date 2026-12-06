@@ -1,0 +1,3 @@
+#!/bin/sh
+# pre-push：machine gate for "docs only to master" + branch naming.
+exec node scripts/push-policy.mjs

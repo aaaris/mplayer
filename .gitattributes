@@ -2,3 +2,6 @@
 # 于是 bash ./scripts/*.sh 报 $'\r': command not found（见 docs/agents/git-workflow.md）。
 # 注意：git 里本来就是 LF 存储，这条只是约束检出侧。
 *.sh text eol=lf
+
+# 生成物按 LF 存储与检出：module-map.mjs 逐字比对，CRLF 会让 --check 在 Windows runner 上假红。
+docs/agents/module-map.md text eol=lf

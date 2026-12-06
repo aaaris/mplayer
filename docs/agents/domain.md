@@ -30,7 +30,8 @@ single-context：
 Two classes, one rule —— 决定加不加日期前缀看**文档是否会原地长期维护**：
 
 - **存档类**（定稿即不再改：ADR / spec / 调研 / 验证记录）→ `YYYY-MM-DD-<slug>.md`，日期 = 定稿日。并发开发无需协调取号，天然不冲突（原 `0004` 双份撞号即顺序取号所致，已让号修正，见 `docs/adr/README.md`）。
-- **活文档**（原地长期维护）→ 裸 `kebab-case.md`。仅限 `docs/agents/` 的 7 份（architecture / testing / git-workflow / domain / issue-tracker / triage-labels / tier3-manifest，其中 3 份路径被 `/setup-matt-pocock-skills` 硬编码）+ 根 `GLOSSARY.md` / `AGENTS.md`。
+- **活文档**（原地长期维护）→ 裸 `kebab-case.md`。仅限 `docs/agents/` 的 8 份（architecture / testing / git-workflow / domain / issue-tracker / triage-labels / tier3-manifest / module-map，最后一份是生成物）+ 根 `GLOSSARY.md` / `AGENTS.md`。
+- **`domain.md` / `triage-labels.md` / `issue-tracker.md` 的路径被 `/setup-matt-pocock-skills` 硬编码**：外部 skill 按这三条路径读「探索前读什么」「triage 角色→标签」「issue 与 wayfinder 怎么操作」。删它们 = 让已安装的 skill 静默失效；改内容前先确认不是 skill 读取的那几节。
 - 目录分工：`docs/adr/` 决策 · `docs/specs/` 规格 · `docs/research/` 调研 · `docs/wayfinder/` 会话资产 · `docs/agents/` 仅活文档。
 - ADR 的决策编号 `ADR-NNNN` 保留为**内容内稳定引用标识**（代码与文档里已有大量稳定引用，勿批量改写），查 `docs/adr/README.md` 定位文件。新 ADR 不再取号。
 

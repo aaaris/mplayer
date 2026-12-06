@@ -165,7 +165,7 @@ for (const dir of SCAN_DIRS) {
 }
 
 if (failed) {
-  console.error(`✗ claim-lint 失败：${flagged} 处无出处的外部行为断言（规则见 docs/agents/issue-tracker.md）`);
+  console.error(`✗ claim-lint 失败：${flagged} 处无出处的外部行为断言（判据见本文件的 CLAIM 模式）`);
   process.exit(1);
 }
 console.log(`✓ claim-lint 通过：注释块 ${scannedBlocks} 处含行为断言，均带可复核出处`);

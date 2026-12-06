@@ -28,6 +28,7 @@
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "design-lint": "node scripts/design-lint.mjs",
     "docs:map": "node scripts/module-map.mjs",
+    "test:node": "node scripts/node-test.mjs",
     "docs:map:check": "node scripts/module-map.mjs --check",
     "verify": "node scripts/verify.mjs",
     "typecheck": "tsc --noEmit",

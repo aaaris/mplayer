@@ -98,6 +98,8 @@ const SHARDS = {
     // 字号字重圆角字面量四条硬规则，无存量白名单——清到 0 之后才接线，防止回潮。
     ['design-lint', 'node scripts/design-lint.mjs --desktop-strict'],
     ['claim-lint', 'node scripts/claim-lint.mjs'],
+    // node:test 套件（scripts/ 与各 skill 自带的纯判据）：此前谁都不跑，skill 里的判据会静默腐烂。
+    ['node:test 套件', 'npm run test:node'],
     // #717：门禁登记——门禁脚本 / npm 门禁命令必须被某个入口调用，防「脚本在仓库里但没人跑」的假门禁（#654）
     ['门禁登记', 'node scripts/gate-registry.mjs'],
     ['版本一致性', 'npm run version:check'],

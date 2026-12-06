@@ -9,11 +9,26 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
+const SKIP_DIRS = new Set(['node_modules', '__tests__', '__mocks__', 'dist', '.git', 'worktrees']);
+
+const toRel = (abs) => path.relative(ROOT, abs).split(path.sep).join('/');
+/** 活文档遍历：跳过依赖与生成物目录，递归取 .md。 */
+function walkMarkdown(absPath, out = []) {
+  if (!existsSync(absPath)) return out;
+  if (statSync(absPath).isFile()) { if (absPath.endsWith('.md')) out.push(absPath); return out; }
+  for (const entry of readdirSync(absPath, { withFileTypes: true })) {
+    const abs = path.join(absPath, entry.name);
+    if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) walkMarkdown(abs, out); }
+    else if (entry.name.endsWith('.md')) out.push(abs);
+  }
+  return out;
+}
+
 const violations = [];
 const notes = [];
 
 // 1. 根指令预算
-const AGENTS_MAX_BYTES = 7_000;
+const AGENTS_MAX_BYTES = 3_000;
 const CLAUDE_MAX_BYTES = 320;
 const agentsBytes = statSync(path.join(ROOT, 'AGENTS.md')).size;
 if (agentsBytes > AGENTS_MAX_BYTES) {
@@ -27,12 +42,10 @@ notes.push('AGENTS.md ' + agentsBytes + ' B / CLAUDE.md ' + claudeBytes + ' B');
 // 2. 活文档白名单
 const LIVE_WHITELIST = new Set([
   'architecture.md',
-  'domain.md',
   'git-workflow.md',
   'issue-tracker.md',
   'testing.md',
   'tier3-manifest.md',
-  'triage-labels.md',
   'module-map.md',
 ]);
 for (const name of readdirSync(path.join(ROOT, 'docs/agents')).filter((n) => n.endsWith('.md'))) {
@@ -97,6 +110,37 @@ for (const name of readdirSync(path.join(ROOT, 'docs/agents')).filter((n) => n.e
   }
 }
 
+// 5b. 活文档里点名的命令与文件必须真实存在（散文没人执行，会悄悄腐烂——实测 README 的 npm run start 已不存在）
+const COMMAND_DOCS = ['AGENTS.md', 'README.md', 'README.en.md', 'GLOSSARY.md', 'CODING_STANDARDS.md', 'docs/agents', '.agents/skills'];
+const NPM_RUN = /npm run ([\w:-]+)/g;
+const FILE_TOKEN = /`((?:src|packages|scripts|docs|e2e|resources|public|\.agents|\.github)\/[^`\s]*\.[a-z]{1,5})`/g;
+const NOT_A_REFERENCE = /不存在|别写|不要写|没有这个|未接/;
+const REF_ALLOW = new Map([
+  ['e2e/screenshots/', 'Playwright 运行时产物目录，不入库'],
+  ['e2e/artifacts/', 'Playwright 运行时产物目录，不入库'],
+  ['packages/mobile/.expo/dev/logs/start.log', 'Metro 运行时日志，不入库'],
+]);
+
+const knownScripts = new Set(Object.keys(JSON.parse(read('package.json')).scripts ?? {}));
+for (const dir of ['packages/core', 'packages/mobile', 'packages/desktop']) {
+  const file = dir + '/package.json';
+  if (existsSync(path.join(ROOT, file))) for (const name of Object.keys(JSON.parse(read(file)).scripts ?? {})) knownScripts.add(name);
+}
+for (const doc of COMMAND_DOCS.flatMap((rel) => walkMarkdown(path.join(ROOT, rel)))) {
+  const rel = toRel(doc);
+  readFileSync(doc, 'utf8').split(/\r?\n/).forEach((line, i) => {
+    if (NOT_A_REFERENCE.test(line)) return;
+    for (const [, name] of line.matchAll(NPM_RUN)) {
+      if (!knownScripts.has(name)) violations.push(rel + ':' + (i + 1) + '  点名了不存在的脚本：npm run ' + name);
+    }
+    for (const [, token] of line.matchAll(FILE_TOKEN)) {
+      const ref = token.replace(/[，。；、)）:：,]+$/, '');
+      if (REF_ALLOW.has(ref) || ref.includes('*') || ref.includes('{')) continue;
+      if (!existsSync(path.join(ROOT, ref))) violations.push(rel + ':' + (i + 1) + '  点名了不存在的文件：' + ref);
+    }
+  });
+}
+
 // 6. 会话 worktree 不进入版本库
 try {
   const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
@@ -117,7 +161,7 @@ try {
 if (violations.length > 0) {
   console.error('✗ agent 文档门禁未过（' + violations.length + ' 条）：\n');
   for (const v of violations) console.error('  ' + v);
-  console.error('\n  处置：删掉重复/过时指针，或把规则做进脚本/测试；结构规则见 docs/agents/domain.md。');
+  console.error('\n  处置：删掉重复/过时指针，或把规则做进本门禁；结构规则就写在本文件的检查项里。');
   process.exit(1);
 }
 console.log('✓ agent 文档门禁：' + notes.join('；') + '；活文档 ' + LIVE_WHITELIST.size + ' 份白名单，skill frontmatter 合法');

@@ -1,6 +1,12 @@
 # MPlayer Expo SDK 58 升级评估：收益、硬依赖与停线条件
 
-> 评估日期：2026-11-07 · 类型：调研 · 审查基线：`origin/master` `cf7a5c4`（本地检出落后 3 个提交，评估前已 fetch；所有仓库读数按 `origin/master`）· 关联：#667（audit 残余总账）、#738（安全收敛）、#737（Dependabot 告警）
+> 评估日期：2026-11-07 · 类型：调研 · 审查基线：`cf7a5c4`（**2026-11-07 的历史快照，不是当前 master**；本文所有仓库读数只对该快照成立）· 关联：#667（audit 残余总账）、#738（安全收敛）、#737（Dependabot 告警）、#755 / PR #758（本文建议的落地）
+>
+> **状态（2026-12-08 归档时复核）：本文的建议已全部落地，按存档读，不要按待办读。** SDK 58 迁移由 #755 / PR #758 于 2026-11-17~18 完成（`2c0c933` / `c43504c` / `337a595`）：RN `0.88.1`、React `19.3.0`、Metro override `0.87.1`、media3 `1.9.1`、Gradle `9.4.1`、`Tabs` 走 `unstable_settings.anchor` + `backBehavior="initialRoute"`；`expo` 补丁级期望值会随上游漂移，看 `package.json` 与 #781。
+>
+> 因此 §1.1「当前基线」表、§3 风险清单、§4 红线 8/9、§5 推荐迁移顺序**均不代表当前 master**；§1.3 / §2.1 的 audit 读数同理不冻结（写时 3 high → 落地当时 0 → 2026-12-07 复核又为 18 条），现值一律看 #667 的最新复核评论。落地后的现状以 ADR `2026-09-29-dependency-update-governance.md` 的「2026-11-17 复核」节为准。
+>
+> 保留本文只为存证：§1.2 的官方矩阵与模板差异、§3.1 Metro override 的静默降级机制、§3.4 「CNG 反向不能跑 `expo prebuild`」这几条推理过程今天仍成立。
 >
 > 前置文档：`docs/research/2026-10-26-audit-residual-lifting-conditions.md`、`docs/adr/2026-09-29-dependency-update-governance.md`、`docs/adr/2026-09-29-native-playback-ownership.md`、`docs/adr/2026-09-29-ci-verification-boundary.md`。
 >
@@ -16,9 +22,11 @@
 
 ## 1. 现状与官方矩阵
 
-### 1.1 当前基线（`origin/master` `cf7a5c4`）
+### 1.1 当时的基线（`cf7a5c4`，2026-11-07）
 
-| 项 | 当前值 | 备注 |
+下表为历史快照，现值看文首状态说明。
+
+| 项 | 当时值 | 备注 |
 | --- | --- | --- |
 | `expo` | `~57.0.32` | 根与 `packages/mobile` 同一范围 |
 | `expo-router` | `~57.0.30` | `main: expo-router/entry` |
@@ -45,9 +53,9 @@ SDK 58 模板（`expo-template-bare-minimum@sdk-58`）与 SDK 57 相比，Androi
 
 `expo-modules-autolinking@58` 的根工程默认值：`minSdk 24`、`compileSdk 37`、`targetSdk 36`、`buildTools 37.0.0`、NDK `27.1.12297006`、Kotlin 版本从 React Native 版本目录读取（RN 0.88.1 的 `libs.versions.toml` 为 Kotlin 2.2.0；Expo autolinking 插件自身构建用 2.2.21）。
 
-### 1.3 当前安全读数
+### 1.3 当时的安全读数（2026-11-07）
 
-`origin/master` `cf7a5c4` 的 `npm audit --package-lock-only`：**3 high / 0 moderate / 0 low / 0 critical**，三条全部是同一棵 `expo-router@57 → query-string@7 → decode-uri-component@0.2.2` 链的投影：
+基线 `cf7a5c4` 的 `npm audit --package-lock-only`：**3 high / 0 moderate / 0 low / 0 critical**，三条全部是同一棵 `expo-router@57 → query-string@7 → decode-uri-component@0.2.2` 链的投影：
 
 ```
 decode-uri-component  high

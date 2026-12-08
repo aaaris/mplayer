@@ -224,6 +224,8 @@ PR #727 / #728 仍 OPEN（audit-weekly 提供），合并后 lock 会变；**#66
 
 **复核时刻 2026-11-17（Asia/Hong_Kong）· 基线 `0406892` · node `v24.22.0` / npm `11.19.1`。**
 
+一手调研（升级前的收益 / 硬依赖 / 停线条件评估）：`docs/research/2026-11-07-expo-sdk-58-upgrade-review.md`（2026-11-07 快照，基线 `cf7a5c4`）。**该文已被本次落地取代，按存档读**；仍成立的是其中两条机制判断：根 `overrides.metro` 会把 RN 0.88 静默拖回旧 Metro（`expo install --check` 抓不到），以及本仓 CNG 反向不能跑 `expo prebuild`。
+
 #755 把最后一条 high 链随 SDK 58 解除：
 
 - `expo` `57.0.32 → 58.0.26`、`expo-router` `57.0.30 → 58.0.32`、`react-native` `0.86.3 → 0.88.1`、`react`/`react-dom` `19.2.3 → 19.3.0`；全部 `expo-*` 按 SDK 58 `bundledNativeModules` 对齐，`npx expo install --check` 绿（58.0.26 为 CI `expo-check` 报告的 SDK 期望补丁）。
